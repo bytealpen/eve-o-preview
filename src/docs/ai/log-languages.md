@@ -41,6 +41,8 @@ formats and are not inputs to this reader.
   follows it without a closing tag. Stars outside those spans remain literal.
   Hint attributes never replace visible names. Entity decoding happens once,
   after tag removal, so encoded literal markup remains text.
+  Markup stripping uses a 250 ms match timeout and warms those matchers once so
+  first-use compilation is not charged against that limit.
   Local system messages also emit an unwrapped trailing star; the parser removes
   that marker only when the remainder is an exact SDE system name.
 - `EveLogLanguageCatalog` contains the eight languages' client templates, message
@@ -117,11 +119,8 @@ The rebuilt Windows Debug app was also checked with the saved configuration,
 about **213 MiB private memory / 284 MiB working set**, compared with about
 **1.56 GiB private memory** before. Its separate crash sidecar used about 7 MiB
 private memory. This is a startup/idle observation, not a sustained live-combat
-benchmark. The full **440-test** suite passed with test collections serialized
-(`-- xUnit.ParallelizeTestCollections=false`). Parallel runs encountered
-timing-sensitive named-pipe audio assertions and the unchanged 50 ms markup
-regex timeout; those limits and tests were not weakened. The 101 focused parser
-and fixture checks also passed with normal scheduling.
+benchmark. Timing-sensitive checks, including named-pipe audio assertions, run
+with test collections serialized (`-- xUnit.ParallelizeTestCollections=false`).
 
 ## Event fields
 

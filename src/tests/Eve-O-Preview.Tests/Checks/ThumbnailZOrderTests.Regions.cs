@@ -163,10 +163,13 @@ public sealed partial class ThumbnailZOrderTests
         Assert.NotNull(typeof(ThumbnailRegionWindow).GetField("_guides", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(snappingEditor));
         SendRegionPointer(hwnd, 0x0200, 27, 40, true); // raw x=87, retained
         Assert.Equal(100, snappingEditor.Position.X);
-        SendRegionPointer(hwnd, 0x0200, 23, 40, true); // raw x=83, breakaway
-        Assert.Equal(83, snappingEditor.Position.X);
+        int release = (int)Math.Round(16 * snappingEditor.RenderScaling);
+        int breakawayClientX = 40 - release - 1; // raw x = 60 + client x after the window snaps to 100
+        int breakawayRawX = 60 + breakawayClientX;
+        SendRegionPointer(hwnd, 0x0200, breakawayClientX, 40, true);
+        Assert.Equal(breakawayRawX, snappingEditor.Position.X);
         SendRegionPointer(hwnd, 0x0202, 40, 40, false);
-        Assert.Equal(83, committed.X);
+        Assert.Equal(breakawayRawX, committed.X);
         Assert.Null(typeof(ThumbnailRegionWindow).GetField("_guides", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(snappingEditor));
         snappingEditor.UpdateRegion(item);
         SendRegionPointer(hwnd, 0x0201, 398, 248, true);

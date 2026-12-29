@@ -36,6 +36,16 @@ internal static class AvaloniaMenuTest
         SendMessage(handle, 0x0205, IntPtr.Zero, coordinates);
         TestAvalonia.Pump();
     }
+    public static void LeftClick(IntPtr handle, PixelPoint screen)
+    {
+        if (handle == IntPtr.Zero) throw new InvalidOperationException("The popup must have an HWND.");
+        var point = new NativePoint { X = screen.X, Y = screen.Y };
+        ScreenToClient(handle, ref point);
+        var coordinates = (IntPtr)((point.Y << 16) | (point.X & 0xffff));
+        SendMessage(handle, 0x0201, (IntPtr)1, coordinates);
+        SendMessage(handle, 0x0202, IntPtr.Zero, coordinates);
+        TestAvalonia.Pump();
+    }
     public static void Open(ContextMenu menu, Control owner)
     {
         menu.Open(owner);

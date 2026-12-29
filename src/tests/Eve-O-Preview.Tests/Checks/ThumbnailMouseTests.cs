@@ -192,8 +192,10 @@ public sealed class ThumbnailMouseTests(ITestOutputHelper output)
         Move(4, 0);
         Assert.Equal(new Point(390, 310), view.Location);
         Assert.Equal(210, view.ClientSize.Width);
-        Move(-13, 0);
-        Assert.Equal(191, view.ClientSize.Width);
+        int release = (int)Math.Round(16 * view.RenderScaling);
+        int resizeBreakDx = 10 - release - 1; // raw trailing edge stays release+1 past the snap
+        Move(resizeBreakDx - 4, 0);
+        Assert.Equal(200 + resizeBreakDx, view.ClientSize.Width);
         Release();
         config.MaintainThumbnailAspectRatio = true;
         view.ClientSize = new(200, 120);
@@ -215,11 +217,14 @@ public sealed class ThumbnailMouseTests(ITestOutputHelper output)
         Move(4, 0);
         Assert.Equal(400, view.Location.X);
         Assert.True(view.IsInteracting);
-        Move(-13, 0);
-        Assert.Equal(381, view.Location.X);
+        int acquire = (int)Math.Round(8 * view.RenderScaling);
+        int moveBreakDx = 10 - release - 1;
+        Move(moveBreakDx - 4, 0);
+        Assert.Equal(390 + moveBreakDx, view.Location.X);
         modifiers = ShortcutKeys.Shift;
-        Move(13, 0);
-        Assert.Equal(394, view.Location.X);
+        int resnapDx = 10 - Math.Max(1, acquire - 1);
+        Move(resnapDx - moveBreakDx, 0);
+        Assert.Equal(390 + resnapDx, view.Location.X);
         modifiers = ShortcutKeys.None;
         Move(0, 0);
         Assert.Equal(400, view.Location.X);

@@ -111,6 +111,7 @@ namespace EveOPreview.Services
             _globalEvents = globalEvents;
             _logger = logger;
             InitializeCombatLogs(combatLogs, preferences);
+            EveXoOverlayStore.Changed += EveXoOverlayChanged;
 
             _logger.Verbose("ThumbnailManager: Constructor initializing. RefreshPeriod={RefreshPeriod}ms, ThumbnailSize={Width}x{Height}", 
                 configuration.ThumbnailRefreshPeriod, configuration.ThumbnailSize.Width, configuration.ThumbnailSize.Height);

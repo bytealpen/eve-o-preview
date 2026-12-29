@@ -96,7 +96,9 @@ public sealed class WorkspaceHostTests(ITestOutputHelper output)
                 Assert.True(form.IsVisible);
                 if (theme == "Legacy")
                 {
-                    Assert.Equal(new Avalonia.Size(460, 417), form.ClientSize);
+                    Assert.Equal(
+                        new PixelSize((int)Math.Round(460 * form.RenderScaling), (int)Math.Round(417 * form.RenderScaling)),
+                        PixelSize.FromSize(form.ClientSize, form.RenderScaling));
                     Assert.Equal(460, workspace.Bounds.Width);
                     Assert.False(form.CanMaximize || form.CanMinimize);
                 }
