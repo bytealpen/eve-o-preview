@@ -17,4 +17,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build src/Eve-O-Preview/Eve-O-Preview.csproj --configuration Release
+      - name: Use a desktop wide enough for the modern preview editor
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - run: dotnet test src/tests/Eve-O-Preview.Tests/Eve-O-Preview.Tests.csproj --configuration Release -- xUnit.ParallelizeTestCollections=false

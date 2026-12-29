@@ -84,6 +84,8 @@ public sealed class WorkspaceVisualReviewTests(ITestOutputHelper output)
             form.MinimizeAllClientsHotkey = "Control + Alt + M";
             form.SetVersionInfo("10.0.0.12");
             form.Show();
+            form.Width = 1180;
+            form.Height = 800;
             Pump();
             var workspace = form.Workspace;
 
@@ -91,7 +93,9 @@ public sealed class WorkspaceVisualReviewTests(ITestOutputHelper output)
             form.CycleGroups = [];
             form.AddThumbnails([Stub.Create<IThumbnailDescription>((method, _) => method.Name == "get_Title" ? "EVE" : Stub.Default(method.ReturnType))]);
             workspace.RefreshFromBackend();
-            workspace.NavigatePreviewTab("Titles"); Pump();
+            workspace.NavigatePreviewTab("Titles");
+            WaitUntil(() => workspace.GetVisualDescendants().OfType<TextBox>().Any(control => control.Name == "preview-character-title"),
+                "The pinned title editor did not become available.");
             Assert.Equal("EVE - Sample Name", Find<TextBox>(workspace, "preview-character-title").Text);
             Assert.Equal(0, captures); // A login window is not a logged-in character.
             config.SetThumbnailLocation("EVE - Saved Pilot", "", new System.Drawing.Point(10, 20));

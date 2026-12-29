@@ -14,10 +14,17 @@ public static class EveLogText
     // recognized tags so an overview label such as <CORP> is not silently deleted.
     private static readonly Regex Tags = new(
         "</?(?:color|font|fontsize|b|i|u|a|url|localized|br|p|span|div|strong|em)(?=[\\s=/ >])(?:[^>\"']|\"[^\"]*\"|'[^']*')*>",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(50));
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250));
 
     private static readonly Regex Color = new("^<color\\s*=\\s*['\"]?(?<value>(?:0x|#)[0-9a-f]{8})['\"]?\\s*>$",
         RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(250));
+
+    static EveLogText()
+    {
+        // Compile and JIT the markup matchers before the match timeout applies.
+        _ = Tags.Matches("<b>warmup</b>");
+        _ = Color.Match("<color=0xffffffff>");
+    }
 
     internal static DamageDirection? DamageDirection(string value)
     {
