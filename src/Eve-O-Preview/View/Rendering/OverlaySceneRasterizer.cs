@@ -74,6 +74,11 @@ public static class OverlaySceneRasterizer
             var stat = scene.Stats[index];
             if (!stat.Visible) continue;
             float textSize = Math.Clamp(scene.StatsStyle.FontSize, 8, 32), statX = scene.StatsStyle.OffsetX;
+            if (stat.Background is not null)
+            {
+                var box = StatBox(scene, stat, statsFamily, format, statsStyle, statX, statY);
+                ink = ink.IsEmpty ? box : RectangleF.Union(ink, box);
+            }
             bool first = true;
             foreach (var part in stat.Segments())
             {
@@ -142,6 +147,7 @@ public static class OverlaySceneRasterizer
                 width += part.Icons().Count() * scene.StatsStyle.LineHeight + TextAdvance(part.Text, statsFamily, fontSize, format, style);
                 first = false;
             }
+            if (row.Background is not null) width += BoxPadX * 2;
             return width;
         }
         return OverlayLayout.Arrange(scene, size, TextAdvance(scene.Title, family, scene.Font.Size, format, (int)scene.Font.Style),
@@ -196,6 +202,11 @@ public static class OverlaySceneRasterizer
                     statX += scene.StatsStyle.LineHeight;
                 }
                 float statSize = Math.Clamp(scene.StatsStyle.FontSize, 8, 32);
+                if (stat.Background is { } background)
+                {
+                    using var fill = new SolidBrush(Color.FromArgb(unchecked((int)background)));
+                    graphics.FillRectangle(fill, StatBox(scene, stat, statsFamily, format, statsStyle, statX, statY));
+                }
                 bool first = true;
                 foreach (var part in stat.Segments())
                 {
@@ -228,6 +239,23 @@ public static class OverlaySceneRasterizer
     {
         try { return new FontFamily(string.IsNullOrWhiteSpace(name) ? "Consolas" : name); }
         catch (ArgumentException) { return new FontFamily("Arial"); }
+    }
+
+    private const float BoxPadX = 6;
+    private const float BoxPadY = 2;
+
+    private static RectangleF StatBox(OverlayScene scene, OverlayStat stat, FontFamily family, StringFormat format, int style, float x, float y)
+    {
+        float fontSize = Math.Clamp(scene.StatsStyle.FontSize, 8, 32);
+        float width = 0;
+        bool first = true;
+        foreach (var part in stat.Segments())
+        {
+            if (!first) width += fontSize * (part.PrefixIcons ? .6f : 1);
+            width += part.Icons().Count() * scene.StatsStyle.LineHeight + TextAdvance(part.Text, family, fontSize, format, style);
+            first = false;
+        }
+        return new RectangleF(x - BoxPadX, y - BoxPadY, width + BoxPadX * 2, scene.StatsStyle.LineHeight + BoxPadY * 2);
     }
 
     private static float TextAdvance(string text, FontFamily family, float size, StringFormat format, int style)

@@ -44,6 +44,8 @@ public sealed record OverlayStat(string Label, string Value, uint Color = 0xFFFF
     public OverlayStat? Suffix { get; init; }
     /// <summary>Appended compact pairs put their icon before the amount; alpha keeps trailing icons.</summary>
     public bool PrefixIcons { get; init; }
+    /// <summary>Optional ARGB fill behind this row only. Null leaves the preview uncovered.</summary>
+    public uint? Background { get; init; }
     public IEnumerable<OverlayStat> Segments()
     {
         for (OverlayStat? part = this; part is { Visible: true }; part = part.Suffix) yield return part;

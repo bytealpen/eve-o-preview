@@ -99,6 +99,8 @@ namespace EveOPreview
                 using var container = CreateApplicationContainerBuilder(Log.Logger, inputEvents, lifetime).Build();
                 // Resolve the presenter before opening so its settings/close callbacks are installed.
                 container.Resolve<MainFormPresenter>();
+                container.Resolve<IThumbnailManager>();
+                EveXoOverlayServer.Start();
                 lifetime.MainWindow = container.Resolve<WorkspaceWindow>();
                 
                 DebuggerSidecar.LaunchTheSideCar();

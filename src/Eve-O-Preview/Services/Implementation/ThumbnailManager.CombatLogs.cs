@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using EveOPreview.Configuration.Implementation;
 using EveOPreview.Preview;
+using EveOPreview.Services.Implementation;
 using EveOPreview.Services.Logs;
 using EveOPreview.UI;
 using EveOPreview.View;
@@ -125,28 +126,54 @@ sealed partial class ThumbnailManager
 
     private void ApplyCombatOverlay(IThumbnailView view)
     {
-        if (_combatLogs is null || view is not ThumbnailView thumbnail || thumbnail.IsDisposed) return;
-        var settings = _combatLogs.ReadLogSettings();
-        var options = settings.Overlays.GetValueOrDefault(view.Title) ?? settings.DefaultOverlay;
-        var appearance = options.GetAppearance();
-        var snapshot = _combatLogs.ReadLogs();
-        var character = view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true
-            ? snapshot.Characters.FirstOrDefault(x => x.Name.Equals(view.Title[6..], StringComparison.OrdinalIgnoreCase)) : null;
+        if (view is not ThumbnailView thumbnail || thumbnail.IsDisposed) return;
+
         IReadOnlyList<OverlayStat> stats = [];
-        bool receiving = settings.Enabled || _combatLogs.IsSimulating;
-        bool available = !_stopped && _logPreferences?.Theme != "Legacy"
-            && _processMonitor.LookupCachedProcessByWindowHandle(view.Id)?.IsEveClient == true;
-        ApplyDamageFlash(thumbnail, character, settings, DateTimeOffset.UtcNow, available && receiving);
-        thumbnail.SetSystemName(available && options.SolarSystem ? _combatLogs.CurrentSystems.GetSystem(view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true ? view.Title[6..] : "") ?? "" : "",
-            CombatOverlayFormatter.Color(appearance.SystemColor), options.SystemPlacement, options.SystemFontSize);
-        if (available && receiving && view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true)
+        OverlayStatsStyle style = null;
+        if (_combatLogs is not null)
         {
-            CombatOverlayEvent Active(string lane) => _combatEvents.TryGetValue(view.Title + "\0" + lane, out var active)
-                && active.Until > DateTimeOffset.UtcNow ? active.Event : null;
-            stats = CombatOverlayFormatter.Meter(character, options, Active("in"), Active("out"));
+            var settings = _combatLogs.ReadLogSettings();
+            var options = settings.Overlays.GetValueOrDefault(view.Title) ?? settings.DefaultOverlay;
+            var appearance = options.GetAppearance();
+            var snapshot = _combatLogs.ReadLogs();
+            var character = view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true
+                ? snapshot.Characters.FirstOrDefault(x => x.Name.Equals(view.Title[6..], StringComparison.OrdinalIgnoreCase)) : null;
+            bool receiving = settings.Enabled || _combatLogs.IsSimulating;
+            bool available = !_stopped && _logPreferences?.Theme != "Legacy"
+                && _processMonitor.LookupCachedProcessByWindowHandle(view.Id)?.IsEveClient == true;
+            ApplyDamageFlash(thumbnail, character, settings, DateTimeOffset.UtcNow, available && receiving);
+            thumbnail.SetSystemName(available && options.SolarSystem ? _combatLogs.CurrentSystems.GetSystem(view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true ? view.Title[6..] : "") ?? "" : "",
+                CombatOverlayFormatter.Color(appearance.SystemColor), options.SystemPlacement, options.SystemFontSize);
+            if (available && receiving && view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true)
+            {
+                CombatOverlayEvent Active(string lane) => _combatEvents.TryGetValue(view.Title + "\0" + lane, out var active)
+                    && active.Until > DateTimeOffset.UtcNow ? active.Event : null;
+                stats = CombatOverlayFormatter.Meter(character, options, Active("in"), Active("out"));
+            }
+
+            style = options.GetStatsStyle();
+            thumbnail.SetTitlePosition(available ? options.TitlePosition : OverlayPosition.TopLeft);
         }
-        thumbnail.SetOverlayStats(stats, options.GetStatsStyle());
-        thumbnail.SetTitlePosition(available ? options.TitlePosition : OverlayPosition.TopLeft);
+
+        if (view.Title?.StartsWith("EVE - ", StringComparison.Ordinal) == true
+            && EveXoOverlayStore.TryGet(view.Title[6..], out var eveXo))
+        {
+            var merged = stats.ToList();
+            if (merged.Count >= 8) merged.RemoveAt(merged.Count - 1);
+            merged.Add(EveXoOverlayStore.ToStat(eveXo));
+            stats = merged;
+        }
+
+        if (_combatLogs is null && stats.Count == 0) return;
+        thumbnail.SetOverlayStats(stats, style);
+    }
+
+    private void EveXoOverlayChanged()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_stopped) ApplyCombatOverlays();
+        });
     }
 
     private void DisposeCombatLogs()
@@ -160,6 +187,7 @@ sealed partial class ThumbnailManager
         }
         _combatExpiry?.Stop(); _pendingCombat.Clear(); _combatEvents.Clear(); _pendingRealCombat.Clear(); _realCombatEvents.Clear();
         if (_logPreferences is not null) _logPreferences.Changed -= QueueCombatOverlays;
+        EveXoOverlayStore.Changed -= EveXoOverlayChanged;
     }
 
     private void ReceiveCombatEvent(CombatOverlayEvent notification)
