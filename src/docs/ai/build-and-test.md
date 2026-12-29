@@ -36,7 +36,10 @@ dotnet run --project .\tests\Eve-O-Preview.Preview.Smoke\Eve-O-Preview.Preview.S
 
 Use a focused filter for an affected subsystem, then the complete applicable
 suite on an integrated change. Timing-sensitive checks run serially; do not
-benchmark alongside builds or competing native checks. An absolute OutputPath
+benchmark alongside builds or competing native checks. CI builds
+`Eve-O-Preview.csproj` and runs the same serialized Release suite. It does not
+build `Eve-O-Mock`. Snap breakaway checks use the current render scale, because
+acquire/release distances are 8/16 DIPs converted to pixels. An absolute OutputPath
 under ignored src/bin preserves baselines without replacing development output.
 Use --no-build only after building the same configuration and current sources.
 

@@ -684,11 +684,7 @@ public sealed partial class ThumbnailZOrderTests(ITestOutputHelper output)
                         bitmap.Render(submenuHost);
                         bitmap.Save(System.IO.Path.Combine(submenuDirectory, "resize-submenu.png"));
                     }
-                    var lockPoint = submenuHost.PointToClient(lockItem.PointToScreen(new Avalonia.Point(50, 14)));
-                    var lockCoordinates = new IntPtr(((int)lockPoint.Y << 16) | ((int)lockPoint.X & 0xffff));
-                    AvaloniaMenuTest.SendMessage(submenuHandle, 0x0201, new IntPtr(1), lockCoordinates);
-                    AvaloniaMenuTest.SendMessage(submenuHandle, 0x0202, IntPtr.Zero, lockCoordinates);
-                    TestAvalonia.Pump();
+                    AvaloniaMenuTest.LeftClick(submenuHandle, lockItem.PointToScreen(new Avalonia.Point(50, 14)));
                     Assert.True(config.MaintainThumbnailAspectRatio);
                     quickMenu.Close();
                     var otherMenu = (ContextMenu)typeof(ThumbnailView).GetField("thumbnailContextMenu", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(b);

@@ -16,5 +16,5 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - run: dotnet build src/EVE-O-Preview.sln --configuration Release
-      - run: dotnet test src/tests/Eve-O-Preview.Tests/Eve-O-Preview.Tests.csproj --configuration Release --no-build
+      - run: dotnet build src/Eve-O-Preview/Eve-O-Preview.csproj --configuration Release
+      - run: dotnet test src/tests/Eve-O-Preview.Tests/Eve-O-Preview.Tests.csproj --configuration Release -- xUnit.ParallelizeTestCollections=false
